@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Contratos - Monteredondo</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 5px;
+            font-weight: 700;
+        }
+
+        .header .nit {
+            font-size: 16px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .main-content {
+            padding: 30px;
+        }
+
+        .filters {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .filter-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .filter-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+
+        .filter-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .kpi-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            padding: 25px;
+            color: white;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+            transition: transform 0.3s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .kpi-card.alert {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .kpi-card.success {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .kpi-card.warning {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        }
+
+        .kpi-value {
+            font-size: 36px;
+            font-weight: 700;
+            margin: 10px 0;
+        }
+
+        .kpi-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .chart-card h3 {
+            margin-bottom: 20px;
+            color: #333;
+            font-size: 18px;
+        }
+
+        .table-container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        tr:hover {
+            background: #f5f5f5;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-vigente {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-porvencer {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-vencido {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-sincontrato {
+            background: #e2e3e5;
+            color: #383d41;
+        }
+
+        .alert-icon {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            background: #ff6b6b;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 20px;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            margin-left: 5px;
+        }
+
+        .expandable-row {
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .expandable-row:hover {
+            background-color: #f0f0f0 !important;
+        }
+
+        .details-row {
+            background: #f8f9fa;
+        }
+
+        .details-content {
+            padding: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .details-section {
+            margin-bottom: 15px;
+        }
+
+        .details-section h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .details-section ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .details-section li {
+            padding: 5px 0;
+            font-size: 13px;
+            color: #555;
+        }
+
+        .guarantee-status {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 11px;
+            margin-left: 10px;
+        }
+
+        .guarantee-ok {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .guarantee-missing {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .observations-container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            margin-top: 30px;
+        }
+
+        .observation-card {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .observation-card:last-child {
+            margin-bottom: 0;
+        }
+
+        .observation-card h4 {
+            color: #667eea;
+            margin-bottom: 12px;
+            font-size: 16px;
+        }
+
+        .observation-card ul {
+            list-style: none;
+            padding-left: 0;
+            margin: 0;
+        }
+
+        .observation-card li {
+            padding: 8px 0 8px 25px;
+            position: relative;
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .observation-card li:before {
+            content: "⚠️";
+            position: absolute;
+            left: 0;
+            top: 8px;
+        }
+
+        .disclaimer-container {
+            background: linear-gradient(135deg, #fff8e1 0%, #ffe082 100%);
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .disclaimer-content {
+            display: flex;
+            gap: 15px;
+            align-items: flex-start;
+        }
+
+        .disclaimer-icon {
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .disclaimer-text {
+            color: #5d4037;
+            line-height: 1.7;
+            font-size: 14px;
+        }
+
+        .disclaimer-text strong {
+            color: #3e2723;
+            font-size: 16px;
+        }
+
+        /* Marca de agua */
+        body::before {
+            content: "CÓDIGO PROTEGIDO POR DERECHOS DE AUTOR";
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-45deg);
+            font-size: 60px;
+            font-weight: bold;
+            color: rgba(0, 0, 0, 0.05);
+            z-index: 9999;
+            pointer-events: none;
+            white-space: nowrap;
+            user-select: none;
+        }
+
+        /* Desactivar selección de texto */
+        * {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        /* Protección adicional */
+        body {
+            -webkit-touch-callout: none;
+        }
+
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .disclaimer-content {
+                flex-direction: column;
+            }
+
+            body::before {
+                font-size: 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Dashboard de Contratos</h1>
+            <div class="nit">Conjunto Residencial Monteredondo</div>
+            <p>NIT: 900.000.400</p>
+        </div>
+
+        <div class="main-content">
+            <!-- Filtros -->
+            <div class="filters">
+                <div class="filter-group">
+                    <label>Tipo de Contrato</label>
+                    <select id="filterType">
+                        <option value="Todos">Todos los tipos</option>
+                        <option value="Vigilancia">Vigilancia</option>
+                        <option value="Aseo">Aseo</option>
+                        <option value="Obras Civiles y Mantenimiento">Obras Civiles y Mantenimiento</option>
+                        <option value="Servicios Profesionales">Servicios Profesionales</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Estado</label>
+                    <select id="filterStatus">
+                        <option value="Todos">Todos los estados</option>
+                        <option value="Vigente">Vigentes</option>
+                        <option value="Por Vencer">Por Vencer (30 días)</option>
+                        <option value="Vencido">Vencidos</option>
+                        <option value="Sin Contrato">Sin Contrato</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- KPIs -->
+            <div class="kpi-grid" id="kpiGrid"></div>
+
+            <!-- Gráficos -->
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h3>📊 Valor por Tipo de Contrato</h3>
+                    <canvas id="chartByType"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>🔄 Estado de Contratos</h3>
+                    <canvas id="chartByStatus"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>🛡️ Estado de Garantías</h3>
+                    <canvas id="chartGuarantees"></canvas>
+                </div>
+            </div>
+
+            <!-- Tabla detallada -->
+            <div class="table-container">
+                <h3 style="margin-bottom: 20px; color: #333;">📋 Detalle de Contratos</h3>
+                <table id="contractsTable">
+                    <thead>
+                        <tr>
+                            <th>Contratista</th>
+                            <th>Tipo</th>
+                            <th>Valor Total</th>
+                            <th>Valor Mensual</th>
+                            <th>Inicio</th>
+                            <th>Fin</th>
+                            <th>Estado</th>
+                            <th>Garantías</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+
+            <!-- Observaciones Adicionales -->
+            <div class="observations-container">
+                <h3 style="margin-bottom: 20px; color: #333;">📝 Observaciones Adicionales de Auditoría</h3>
+                
+                <div class="observation-card">
+                    <h4>1. Sobre el Control de Efectivo</h4>
+                    <ul>
+                        <li>El arqueo de caja menor no pudo completarse, dado que los soportes de gastos no estaban disponibles en la oficina al momento de la revisión.</li>
+                    </ul>
+                </div>
+
+                <div class="observation-card">
+                    <h4>2. Sobre Soportes de Gasto y Seguridad Social</h4>
+                    <ul>
+                        <li>Persiste la falta de planillas de seguridad social anexas a los pagos de servicios (vigilancia, aseo y mantenimiento de cubiertas).</li>
+                        <li>Faltan anexar el certificado de alturas del personal de mantenimiento de cubiertas y los soportes de seguridad social de la asistente temporal (Sra. Diana Gómez).</li>
+                    </ul>
+                </div>
+
+                <div class="observation-card">
+                    <h4>3. Sobre la Gestión Contractual</h4>
+                    <ul>
+                        <li>Se identificaron debilidades en la custodia de contratos; algunos expedientes carecen del documento físico, sus pólizas o los recibos de pago asociados.</li>
+                        <li>No se suministraron para revisión los contratos formalizados del servicio de interventoría de cubiertas, del profesional de SG-SST, ni de la nueva profesional contable.</li>
+                    </ul>
+                </div>
+
+                <div class="observation-card">
+                    <h4>4. Sobre la Atención a la Auditoría</h4>
+                    <ul>
+                        <li>Las interrupciones y aplazamientos recurrentes por parte de la administración están dificultando el desarrollo oportuno de las labores de auditoría. Se recuerda la importancia de facilitar el acceso a la información conforme al Art. 213 del Código de Comercio.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Disclaimer -->
+            <div class="disclaimer-container">
+                <div class="disclaimer-content">
+                    <div class="disclaimer-icon">📌</div>
+                    <div class="disclaimer-text">
+                        <strong>Disclaimer:</strong> Este Dashboard es una herramienta de control creada por iniciativa de la Revisoría Fiscal, cuyo propósito es facilitar información temprana de las principales alertas para seguimiento de la Administración (Consejo y Administrador). Se comparte con la Administración como una sinergia para fortalecer el control interno. La integridad de los datos presentados depende de la información suministrada oportunamente por la Administración. Esta herramienta es de carácter consultivo y no reemplaza los soportes originales como documentos fuente oficiales.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Medidas de seguridad
+        // Desactivar click derecho
+        document.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+            return false;
+        });
+
+        // Desactivar teclas de copiar, cortar, y otras combinaciones
+        document.addEventListener('keydown', function(e) {
+            // Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+A, Ctrl+U, Ctrl+S, F12, Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+Shift+C
+            if ((e.ctrlKey && (e.key === 'c' || e.key === 'x' || e.key === 'v' || e.key === 'a' || e.key === 'u' || e.key === 's')) ||
+                e.key === 'F12' ||
+                (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C'))) {
+                e.preventDefault();
+                return false;
+            }
+        });
+
+        // Desactivar copiar
+        document.addEventListener('copy', function(e) {
+            e.preventDefault();
+            return false;
+        });
+
+        // Desactivar cortar
+        document.addEventListener('cut', function(e) {
+            e.preventDefault();
+            return false;
+        });
+
+        // Desactivar selección con drag
+        document.addEventListener('selectstart', function(e) {
+            e.preventDefault();
+            return false;
+        });
+
+        // Datos de contratos
+        const contracts = [
+            {
+                contratista: "COMPAÑÍA DE VIGILANCIA COMANDOS SECURITY LTDA",
+                tipo: "Vigilancia",
+                firmas: "Completas",
+                objeto: "PRESTACIÓN DE SERVICIO DE VIGILANCIA FIJA",
+                inicio: "2025-09-01",
+                fin: "2028-08-30",
+                valorTotal: 317142060,
+                valorMensual: 26428505,
+                garantiasExigidas: [
+                    "Cumplimiento: 10% del valor del contrato por la vigencia y 2 meses más",
+                    "Salarios y Prestaciones: 10% del valor del contrato por la vigencia y 3 años más",
+                    "RCE: Uso indebido de armas de fuego u otros elementos de vigilancia por $569.400.000"
+                ],
+                garantiasRecibidas: "Pólizas no disponibles para verificación",
+                observaciones: "Inadecuada custodia de los contratos. Este contrato está pendiente por archivar en AZ de contratos."
+            },
+            {
+                contratista: "INTEGRAL CLEAN SAS",
+                tipo: "Aseo",
+                firmas: "Completas",
+                objeto: "SERVICIOS INTEGRALES DE ASEO Y MANTENIMIENTO DE ZONAS COMUNES",
+                inicio: "2025-03-31",
+                fin: "2026-03-30",
+                valorTotal: 99096480,
+                valorMensual: 8258040,
+                garantiasExigidas: [
+                    "Cumplimiento: 10% del valor del contrato por la vigencia y 2 meses más",
+                    "Salarios y Prestaciones: 10% del valor del contrato por la vigencia y 3 años más",
+                    "RCE"
+                ],
+                garantiasRecibidas: "Pólizas no disponibles para verificación",
+                observaciones: ""
+            },
+            {
+                contratista: "CITOIP",
+                tipo: "Obras Civiles y Mantenimiento",
+                firmas: "Completas",
+                objeto: "SERVICIO DE CITOFONIA VIRTUAL",
+                inicio: "2024-07-04",
+                fin: "2025-07-05",
+                valorTotal: 13200000,
+                valorMensual: 1100000,
+                garantiasExigidas: ["NINGUNA"],
+                garantiasRecibidas: "N/A",
+                observaciones: ""
+            },
+            {
+                contratista: "JOSE ALBERTO MIRANDA",
+                tipo: "Obras Civiles y Mantenimiento",
+                firmas: "Completas",
+                objeto: "OBRAS DE MANTENIMIENTO PREVENTIVO Y/O CORRECTIVO DE LOS TECHOS",
+                inicio: "2025-08-21",
+                fin: "2025-11-21",
+                valorTotal: 45764000,
+                valorMensual: 0, // Pago por avance
+                garantiasExigidas: [
+                    "Cumplimiento: 30% del valor del contrato por la vigencia y 4 meses más",
+                    "Calidad de la obra: 30% del valor del contrato vigencia de 1 año",
+                    "Buen uso del anticipo: 100% del valor del anticipo",
+                    "Salarios y Prestaciones: 10% del valor del contrato por la vigencia y 3 años más",
+                    "RCE: Por $50.000.000 por la vigencia"
+                ],
+                garantiasRecibidas: "Póliza Cumplimiento 33-47-101018348, Póliza RCE 33-54-101003306",
+                observaciones: "Inadecuada custodia de los contratos. Este contrato no esta disponible en la oficina de administración."
+            },
+            {
+                contratista: "INTERVENTORIA",
+                tipo: "Obras Civiles y Mantenimiento",
+                firmas: "Contrato no suministrado",
+                objeto: "",
+                inicio: "",
+                fin: "",
+                valorTotal: 0,
+                valorMensual: 0,
+                garantiasExigidas: [],
+                garantiasRecibidas: "",
+                observaciones: "Contrato no suministrado"
+            },
+            {
+                contratista: "GRUPO OXPEN SAS",
+                tipo: "Servicios Profesionales",
+                firmas: "Completas",
+                objeto: "ASESORÍA JURÍDICA EN LA RECUPERACIÓN DE CATERA PRE JURÍDICA Y JURÍDICA",
+                inicio: "2024-01-28",
+                fin: "2026-12-31",
+                valorTotal: 0,
+                valorMensual: 0,
+                garantiasExigidas: ["NINGUNA"],
+                garantiasRecibidas: "N/A",
+                observaciones: ""
+            },
+            {
+                contratista: "FRANCISCO MERMEO",
+                tipo: "Servicios Profesionales",
+                firmas: "Completas",
+                objeto: "SERVICIOS DE ADMINISTRACIÓN DEL CONJUNTO",
+                inicio: "2025-04-01",
+                fin: "2026-03-31",
+                valorTotal: 33588000,
+                valorMensual: 2799000,
+                garantiasExigidas: ["NINGUNA"],
+                garantiasRecibidas: "N/A",
+                observaciones: "Inadecuada custodia de los contratos. Este contrato está pendiente por archivar en AZ de contratos."
+            },
+            {
+                contratista: "DAVID VILLARRAGA",
+                tipo: "Servicios Profesionales",
+                firmas: "Completas",
+                objeto: "SERVICIO DE REVISORÍA FISCAL",
+                inicio: "2025-02-01",
+                fin: "2026-02-01",
+                valorTotal: 14724000,
+                valorMensual: 1227000,
+                garantiasExigidas: ["NINGUNA"],
+                garantiasRecibidas: "N/A",
+                observaciones: ""
+            },
+            {
+                contratista: "GINA ANDREA ENCISO",
+                tipo: "Servicios Profesionales",
+                firmas: "Completas",
+                objeto: "SERVICIOS PROFESIONALES INDEPENDIENTES COMO CONTADOR",
+                inicio: "2024-09-01",
+                fin: "2025-09-30",
+                valorTotal: 13452000,
+                valorMensual: 1121000,
+                garantiasExigidas: ["NINGUNA"],
+                garantiasRecibidas: "N/A",
+                observaciones: ""
+            },
+            {
+                contratista: "NUEVO PROFESIONAL DE CONTABILIDAD",
+                tipo: "Servicios Profesionales",
+                firmas: "Contrato no suministrado",
+                objeto: "",
+                inicio: "",
+                fin: "",
+                valorTotal: 0,
+                valorMensual: 0,
+                garantiasExigidas: ["Sin información"],
+                garantiasRecibidas: "N/A",
+                observaciones: "Contrato no suministrado"
+            },
+            {
+                contratista: "SG-SST",
+                tipo: "Servicios Profesionales",
+                firmas: "Contrato no suministrado",
+                objeto: "ASESORÍA, ACTUALIZACIÓN E IMPLEMENTACIÓN DEL SISTEMA DE GESTIÓN",
+                inicio: "",
+                fin: "",
+                valorTotal: 0,
+                valorMensual: 0,
+                garantiasExigidas: ["Sin información"],
+                garantiasRecibidas: "N/A",
+                observaciones: "Contrato no suministrado"
+            }
+        ];
+
+        // Función para determinar el estado del contrato
+        function getContractStatus(contract) {
+            if (!contract.fin || contract.firmas === "Contrato no suministrado") {
+                return "Sin Contrato";
+            }
+            
+            const today = new Date();
+            const endDate = new Date(contract.fin);
+            const daysUntilEnd = Math.floor((endDate - today) / (1000 * 60 * 60 * 24));
+            
+            if (daysUntilEnd < 0) return "Vencido";
+            if (daysUntilEnd <= 30) return "Por Vencer";
+            return "Vigente";
+        }
+
+        // Función para formatear moneda
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('es-CO', {
+                style: 'currency',
+                currency: 'COP',
+                minimumFractionDigits: 0
+            }).format(value);
+        }
+
+        // Función para formatear fecha
+        function formatDate(dateString) {
+            if (!dateString) return "N/A";
+            const date = new Date(dateString);
+            return date.toLocaleDateString('es-CO', { year: 'numeric', month: 'short', day: 'numeric' });
+        }
+
+        // Variables globales para filtros
+        let filteredContracts = [...contracts];
+
+        // Función para aplicar filtros
+        function applyFilters() {
+            const typeFilter = document.getElementById('filterType').value;
+            const statusFilter = document.getElementById('filterStatus').value;
+
+            filteredContracts = contracts.filter(contract => {
+                const typeMatch = typeFilter === 'Todos' || contract.tipo === typeFilter;
+                const statusMatch = statusFilter === 'Todos' || getContractStatus(contract) === statusFilter;
+                return typeMatch && statusMatch;
+            });
+
+            updateDashboard();
+        }
+
+        // Función para actualizar KPIs
+        function updateKPIs() {
+            const totalValue = filteredContracts.reduce((sum, c) => sum + c.valorTotal, 0);
+            const totalContracts = filteredContracts.length;
+            const expiringContracts = filteredContracts.filter(c => getContractStatus(c) === "Por Vencer").length;
+            const missingGuarantees = filteredContracts.filter(c => 
+                c.garantiasRecibidas && c.garantiasRecibidas.includes("no disponibles")
+            ).length;
+
+            const totalValueInMillions = (totalValue / 1000000).toFixed(1);
+            
+            const kpiHTML = `
+                <div class="kpi-card">
+                    <div class="kpi-label">💰 Valor Total</div>
+                    <div class="kpi-value">$${totalValueInMillions}M</div>
+                </div>
+                <div class="kpi-card success">
+                    <div class="kpi-label">📄 Total Contratos</div>
+                    <div class="kpi-value">${totalContracts}</div>
+                </div>
+                <div class="kpi-card warning">
+                    <div class="kpi-label">⏰ Por Vencer (30 días)</div>
+                    <div class="kpi-value">${expiringContracts}</div>
+                </div>
+                <div class="kpi-card alert">
+                    <div class="kpi-label">🛡️ Garantías Pendientes</div>
+                    <div class="kpi-value">${missingGuarantees}</div>
+                </div>
+            `;
+
+            document.getElementById('kpiGrid').innerHTML = kpiHTML;
+        }
+
+        // Función para actualizar tabla
+        function updateTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            filteredContracts.forEach((contract, index) => {
+                const status = getContractStatus(contract);
+                const statusClass = status.toLowerCase().replace(/\s+/g, '');
+                const hasGuaranteeIssues = contract.garantiasRecibidas && 
+                                          contract.garantiasRecibidas.includes("no disponibles");
+                
+                // Determinar símbolo de garantías
+                let guaranteeSymbol = '✓';
+                if (hasGuaranteeIssues) {
+                    guaranteeSymbol = '<span class="alert-icon">!</span>';
+                } else if (contract.garantiasExigidas && 
+                          (contract.garantiasExigidas[0] === "NINGUNA" || 
+                           contract.garantiasExigidas[0] === "Sin información" ||
+                           contract.garantiasRecibidas === "N/A")) {
+                    guaranteeSymbol = '-';
+                }
+
+                const row = document.createElement('tr');
+                row.className = 'expandable-row';
+                row.innerHTML = `
+                    <td>${contract.contratista}</td>
+                    <td>${contract.tipo}</td>
+                    <td>${formatCurrency(contract.valorTotal)}</td>
+                    <td>${contract.valorMensual > 0 ? formatCurrency(contract.valorMensual) : 'Por avance'}</td>
+                    <td>${formatDate(contract.inicio)}</td>
+                    <td>${formatDate(contract.fin)}</td>
+                    <td><span class="status-badge status-${statusClass}">${status}</span></td>
+                    <td>
+                        ${guaranteeSymbol} <span style="float: right; color: #667eea;">▼</span>
+                    </td>
+                `;
+
+                row.addEventListener('click', () => toggleDetails(index));
+                tbody.appendChild(row);
+
+                // Fila de detalles
+                const detailsRow = document.createElement('tr');
+                detailsRow.className = 'details-row';
+                detailsRow.id = `details-${index}`;
+                detailsRow.style.display = 'none';
+                
+                // Determinar texto de garantías recibidas
+                let garantiasRecibidas = contract.garantiasRecibidas;
+                let garantiasStatus = '';
+                if (hasGuaranteeIssues) {
+                    garantiasStatus = '<span class="guarantee-missing">⚠️ Pendiente verificación</span>';
+                } else if (garantiasRecibidas === "N/A" || 
+                          contract.garantiasExigidas[0] === "NINGUNA" ||
+                          contract.garantiasExigidas[0] === "Sin información") {
+                    garantiasStatus = '';
+                } else {
+                    garantiasStatus = '<span class="guarantee-ok">✓ Completo</span>';
+                }
+                
+                detailsRow.innerHTML = `
+                    <td colspan="8">
+                        <div class="details-content">
+                            <div class="details-section">
+                                <h4>📝 Objeto del Contrato</h4>
+                                <p>${contract.objeto || 'No especificado'}</p>
+                            </div>
+                            <div class="details-section">
+                                <h4>🛡️ Garantías Exigidas</h4>
+                                <ul>
+                                    ${contract.garantiasExigidas.map(g => `<li>• ${g}</li>`).join('')}
+                                </ul>
+                            </div>
+                            <div class="details-section">
+                                <h4>📋 Garantías Recibidas</h4>
+                                <p>${garantiasRecibidas}
+                                ${garantiasStatus}
+                                </p>
+                            </div>
+                            ${contract.observaciones ? `
+                            <div class="details-section">
+                                <h4>⚠️ Observaciones</h4>
+                                <p>${contract.observaciones}</p>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(detailsRow);
+            });
+        }
+
+        function toggleDetails(index) {
+            const detailsRow = document.getElementById(`details-${index}`);
+            if (detailsRow.style.display === 'none') {
+                detailsRow.style.display = 'table-row';
+            } else {
+                detailsRow.style.display = 'none';
+            }
+        }
+
+        // Variables para gráficos
+        let chartByType, chartByStatus, chartGuarantees;
+
+        // Función para actualizar gráficos
+        function updateCharts() {
+            // Gráfico por tipo
+            const typeData = {};
+            filteredContracts.forEach(c => {
+                if (!typeData[c.tipo]) typeData[c.tipo] = 0;
+                typeData[c.tipo] += c.valorTotal;
+            });
+
+            if (chartByType) chartByType.destroy();
+            chartByType = new Chart(document.getElementById('chartByType'), {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(typeData),
+                    datasets: [{
+                        label: 'Valor Total',
+                        data: Object.values(typeData),
+                        backgroundColor: ['#667eea', '#764ba2', '#f093fb', '#4facfe']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + (value / 1000000).toFixed(1) + 'M';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Gráfico por estado
+            const statusData = {};
+            filteredContracts.forEach(c => {
+                const status = getContractStatus(c);
+                if (!statusData[status]) statusData[status] = 0;
+                statusData[status]++;
+            });
+
+            if (chartByStatus) chartByStatus.destroy();
+            chartByStatus = new Chart(document.getElementById('chartByStatus'), {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(statusData),
+                    datasets: [{
+                        data: Object.values(statusData),
+                        backgroundColor: ['#4ade80', '#fbbf24', '#ef4444', '#9ca3af']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true
+                }
+            });
+
+            // Gráfico de garantías
+            const guaranteesOk = filteredContracts.filter(c => 
+                !c.garantiasRecibidas || !c.garantiasRecibidas.includes("no disponibles")
+            ).length;
+            const guaranteesPending = filteredContracts.filter(c => 
+                c.garantiasRecibidas && c.garantiasRecibidas.includes("no disponibles")
+            ).length;
+
+            if (chartGuarantees) chartGuarantees.destroy();
+            chartGuarantees = new Chart(document.getElementById('chartGuarantees'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Completas', 'Pendientes'],
+                    datasets: [{
+                        data: [guaranteesOk, guaranteesPending],
+                        backgroundColor: ['#4ade80', '#ef4444']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true
+                }
+            });
+        }
+
+        // Función para actualizar todo el dashboard
+        function updateDashboard() {
+            updateKPIs();
+            updateTable();
+            updateCharts();
+        }
+
+        // Event listeners para filtros
+        document.getElementById('filterType').addEventListener('change', applyFilters);
+        document.getElementById('filterStatus').addEventListener('change', applyFilters);
+
+        // Inicializar dashboard
+        updateDashboard();
+    </script>
+</body>
+</html>
